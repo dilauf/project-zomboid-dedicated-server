@@ -53,6 +53,7 @@ docker compose down      # stops and removes the container (world data is kept i
 | `server_name` | `servertest` | Name of the server. Controls the ini file name (e.g. `servertest.ini`) and the name players see in the server list. |
 | `update_server_files` | `true` | Check for + install game updates via SteamCMD every time the container starts. Set to `false` to skip the check for faster restarts. |
 | `GAME_BRANCH` | *(empty)* | Empty = official latest **stable** build. Set a Steam beta branch name here (e.g. `prerelease`) only if you deliberately want a test build. |
+| `ADMIN_PASSWORD` | *(empty)* | Sets the first-boot **admin** account password automatically (skips the interactive console prompt). Only applies on the very first boot when the admin user doesn't exist yet; once created it's ignored. Leave empty to be prompted on the console instead. |
 
 ### Server settings (sandbox, admin password, players, etc.)
 
@@ -63,7 +64,7 @@ nano server-data/Zomboid/Server/servertest.ini   # change whatever you like
 docker compose restart
 ```
 
-Important keys inside it: `Password` (join password for players), `AdminPassword` (in-game admin access), `MaxPlayers`, `SaveWorldEveryMinutes` (auto-save frequency, default 30).
+Important keys inside it: `Password` (join password for players), `AdminPassword` (in-game admin access), `MaxPlayers`, `SaveWorldEveryMinutes` (auto-save frequency, default 30 — lower it to 10 if you want tighter crash protection). Note: a clean stop (`docker compose stop`) always saves the world, so the auto-save interval only matters when the container is killed/crashes.
 
 ### Server console
 
@@ -71,7 +72,7 @@ Important keys inside it: `Password` (join password for players), `AdminPassword
 docker attach project-zomboid
 ```
 
-Type commands like `save`, `players`, `teleport <to> <who>` etc. Detach with `Ctrl+P Ctrl+Q` (do **not** use `Ctrl+C` — that kills the server without saving; use `docker compose stop` instead).
+Type commands like `save`, `players`, `teleport <to> <who>` etc. Detach with `Ctrl+P Ctrl+Q`. On the very first boot, if `ADMIN_PASSWORD` isn't set, the server asks for a new admin password right here in the console (enter it, then confirm it) — if it's set, the prompt is skipped. Do **not** use `Ctrl+C` to stop — that's handled gracefully by the container (it saves and quits), but the clean way is `docker compose stop`.
 
 ## Updating the game
 

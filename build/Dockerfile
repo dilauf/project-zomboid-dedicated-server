@@ -6,6 +6,7 @@ FROM cm2network/steamcmd:steam-bookworm
 ENV server_name="servertest"
 ENV update_server_files="true"
 ENV GAME_BRANCH=""
+ENV ADMIN_PASSWORD=""
 
 # Document Ports
 

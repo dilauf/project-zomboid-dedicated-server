@@ -32,18 +32,34 @@ if [[ ! -f $SERVER_EXECUTABLE || "$update_server_files" = "true" ]]; then
   bash $STEAMCMD +runscript /home/steam/update_zomboid.txt
 fi
 
-# Console pipe: lets us push "save" + "quit" into the server console on
-# shutdown so the world is always saved before the container stops.
-rm -f $CONSOLE_FIFO
-mkfifo $CONSOLE_FIFO
-exec 3<>$CONSOLE_FIFO
+# Server arguments. ADMIN_PASSWORD (when set) creates the first-boot admin
+# account non-interactively, bypassing the console password prompt.
+SERVER_ARGS=(-servername "$server_name")
+if [[ -n "${ADMIN_PASSWORD:-}" ]]; then
+  SERVER_ARGS+=(-adminpassword "$ADMIN_PASSWORD")
+  echo ">>> Using ADMIN_PASSWORD to create the admin account on first boot."
+fi
 
-# Forward anything typed via `docker attach` into the server console.
-( while IFS= read -r line; do printf '%s\n' "$line" >&3; done ) &
-FWD_PID=$!
-
-echo ">>> Starting Project Zomboid server \"${server_name}\"..."
-bash $SERVER_EXECUTABLE -servername "$server_name" < $CONSOLE_FIFO &
+# Console channel for graceful shutdown, TTY-first:
+#   - The container runs with a TTY (tty: true), so the server keeps the TTY
+#     as its stdin and `docker attach` input reaches it DIRECTLY (including
+#     interactive prompts like the first-boot admin password). We open
+#     /dev/tty on fd 3 so the shutdown trap can push "save" + "quit" into
+#     the same input queue. No forwarding loop: a second reader would race
+#     the server's own console and swallow keystrokes (echo-only lines).
+#   - Headless fallback (no /dev/tty): a FIFO is used only for the trap's
+#     save/quit; attach-typed console commands are unavailable in this mode.
+if [[ -e /dev/tty ]]; then
+  exec 3<>/dev/tty
+  echo ">>> Starting Project Zomboid server \"${server_name}\"..."
+  bash "$SERVER_EXECUTABLE" "${SERVER_ARGS[@]}" &
+else
+  rm -f $CONSOLE_FIFO
+  mkfifo $CONSOLE_FIFO
+  exec 3<>$CONSOLE_FIFO
+  echo ">>> Starting Project Zomboid server \"${server_name}\" (headless FIFO console)..."
+  bash "$SERVER_EXECUTABLE" "${SERVER_ARGS[@]}" < $CONSOLE_FIFO &
+fi
 SERVER_PID=$!
 
 graceful_shutdown() {
