@@ -3,16 +3,18 @@ services:
     container_name: project-zomboid-dedicated-server
     image: project-zomboid-dedicated-server:latest
     build:
-      network: host
       context: build
     environment:
       - server_name=servertest
-      - update_server_files=false
+      - update_server_files=true
+      - GAME_BRANCH=
     volumes:
       - ./server-files:/home/steam/server-files
       - ./server-data:/home/steam/Zomboid
     ports:
       - 16261:16261/udp
       - 16262:16262/udp
+    restart: unless-stopped
+    stop_grace_period: 45s
     stdin_open: true
     tty: true
