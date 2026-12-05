@@ -75,6 +75,20 @@ docker attach project-zomboid
 
 Type commands like `save`, `players`, `teleport <to> <who>` etc. Detach with `Ctrl+P Ctrl+Q`. On the very first boot, if `ADMIN_PASSWORD` isn't set, the server asks for a new admin password right here in the console (enter it, then confirm it) — if it's set, the prompt is skipped. Do **not** use `Ctrl+C` to stop — that's handled gracefully by the container (it saves and quits), but the clean way is `docker compose stop`.
 
+## Migrating an existing world (saves, characters & mods)
+
+Bring an existing world (co-op or other server) into this container:
+
+1. **From the machine that has the world**, grab (do this when the world is NOT being played — clean save):
+   - the save folder — co-op/server worlds live at `Zomboid/Saves/Multiplayer/<worldname>/`; solo worlds at `Zomboid/Saves/Single/` or `Zomboid/Saves/Sandbox/` (solo worlds can also be migrated)
+   - the mods — `Zomboid/mods/` (manual mods) and `Zomboid/Workshop/` (workshop mods)
+2. Zip them keeping the folder structure, copy to the server, and extract into `server-data/Zomboid/` while the container is **stopped** — you want e.g. `server-data/Zomboid/Saves/Multiplayer/<worldname>/`.
+3. **Set `server_name=<worldname>` in docker-compose.yaml — it must EXACTLY match the save folder name** (that's the folder the server loads; no renaming tricks).
+4. Make the server's ini (`server-data/Zomboid/Server/<worldname>.ini`, generated on first boot) list the same mods as the old setup: `Mods=` names and `WorkshopItems=` workshop IDs. If a mod is missing the server refuses to load the world and logs exactly which mods are required — add them to the ini and restart.
+5. `docker compose up -d` and join with the same Steam accounts.
+
+**Characters** are stored inside the save folder and bound to Steam IDs — the same account that played before resumes the same character (skills, base, everything). New accounts start fresh automatically. First-boot admin behaviour applies only to brand-new worlds without an admin user.
+
 ## Updating the game
 
 With `update_server_files=true` (default), every container start automatically checks Steam for the latest stable build and updates if needed:
