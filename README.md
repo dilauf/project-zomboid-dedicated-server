@@ -77,17 +77,34 @@ Type commands like `save`, `players`, `teleport <to> <who>` etc. Detach with `Ct
 
 ## Migrating an existing world (saves, characters & mods)
 
-Bring an existing world (co-op or other server) into this container:
+Bring an existing world (co-op host or another server) into this container — world files, mods, characters and settings all move together:
 
-1. **From the machine that has the world**, grab (do this when the world is NOT being played — clean save):
-   - the save folder — co-op/server worlds live at `Zomboid/Saves/Multiplayer/<worldname>/`; solo worlds at `Zomboid/Saves/Single/` or `Zomboid/Saves/Sandbox/` (solo worlds can also be migrated)
-   - the mods — `Zomboid/mods/` (manual mods) and `Zomboid/Workshop/` (workshop mods)
-2. Zip them keeping the folder structure, copy to the server, and extract into `server-data/Zomboid/` while the container is **stopped** — you want e.g. `server-data/Zomboid/Saves/Multiplayer/<worldname>/`.
-3. **Set `server_name=<worldname>` in docker-compose.yaml — it must EXACTLY match the save folder name** (that's the folder the server loads; no renaming tricks).
-4. Make the server's ini (`server-data/Zomboid/Server/<worldname>.ini`, generated on first boot) list the same mods as the old setup: `Mods=` names and `WorkshopItems=` workshop IDs. If a mod is missing the server refuses to load the world and logs exactly which mods are required — add them to the ini and restart.
-5. `docker compose up -d` and join with the same Steam accounts.
+1. **From the machine that has the world** (do this when the world is NOT being played — clean save), all under the game's user folder (`C:/Users/<user>/Zomboid` on the old host):
+   - the save folder: `Saves/Multiplayer/<worldname>/` **plus its `<worldname>_player/` overlay** (co-op/server worlds) — solo worlds live under `Saves/Single/` or `Saves/Sandbox/`
+   - the server config: `Server/<worldname>.ini` and `<worldname>_SandboxVars.lua` if they exist — this ini already contains your mod list, sandbox settings and server options
+   - manual mods: `mods/`
+   - workshop mod files: the item folders (named by numeric workshop ID). On a Steam install they live in `Steam/steamapps/workshop/content/108600/`; if already server-side they're under `Zomboid/Workshop/Content/`
+2. Zip everything keeping that structure, copy to the server, and extract into `server-data/Zomboid/` while the container is **stopped** — you want e.g. `server-data/Zomboid/Saves/Multiplayer/<worldname>/`.
+3. **Set `server_name=<worldname>` in docker-compose.yaml — it must EXACTLY match the save folder name** (the server loads only that folder; no renaming tricks). `server-data/Zomboid` maps to the game's user folder, so everything lands where the server looks.
+4. **Mods** — after the first boot, check `server-data/Zomboid/Server/<worldname>.ini` has the same two lines as the old ini:
+   - `WorkshopItems=` = semicolon-separated Steam Workshop IDs (the download list)
+   - `Mods=` = semicolon-separated internal mod IDs (the load order)
+   Easiest and safest: copy those two lines **verbatim** from the old ini into the new one — don't reformat, the game writes them in its own style per version. When writing them by hand on Build 42, prefix each internal ID with `\` (e.g. `Mods=\CommonSense;...`); internal IDs come from each mod's `mod.info` `id=` field, workshop IDs are the numbers in the workshop URL. If a mod is missing, the server refuses to start the world and logs the exact required list — add them and restart.
+5. `docker compose up -d` — everyone joins with their existing account (see below) and characters resume where they left off.
 
-**Characters** are stored inside the save folder and bound to Steam IDs — the same account that played before resumes the same character (skills, base, everything). New accounts start fresh automatically. First-boot admin behaviour applies only to brand-new worlds without an admin user.
+**Workshop downloads caveat:** the container logs into SteamCMD anonymously, so it canNOT download workshop items by itself — the mod FILES must travel with the save (step 1). Copy the workshop folders so you end up with `server-data/Zomboid/Workshop/Content/<workshop-id>/...`.
+
+## Accounts & access (Build 42)
+
+Since Build 42, dedicated-server players use **in-server accounts (username + password)** — not Steam identities:
+
+- **Open vs whitelist**: `Open=true` (default) — anyone who can reach the server creates their own account at the login screen (any username/password they choose). `Open=false` turns it into a whitelist: only accounts an admin creates can log in.
+- **Admin account**: the very first boot creates the `admin` account with the password from `ADMIN_PASSWORD` (or the console prompt if unset). Log in as `admin` with that password; manage everything from the in-game admin panel or the server console.
+- **Console commands** (via `docker attach project-zomboid`, or in-game admin):
+  - `adduser "name" "password"` — create an account (whitelist servers)
+  - `setpassword "name" "newpassword"` — reset a password
+  - `kickuser "name"`, `banuser "name" -r "reason"`, `unbanuser "name"`, `banid <SteamID>`, `unbanid <SteamID>`
+- **Characters in a migrated world are tied to the server account, not the Steam account**: the same username that played before resumes the same character (skills, base, everything) — from any machine. That's how your old bodies survive the move. (Build 41-era saves keyed characters to Steam IDs; for those, join with the same Steam account instead.)
 
 ## Updating the game
 
