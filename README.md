@@ -32,14 +32,14 @@ docker compose logs -f
 
 You'll know it's ready when you see `SERVER STARTED` / `Dedicated server started` in the logs (usually 1–3 minutes after the download finishes).
 
-> **Why `setup-mounts.sh`?** The container uses bind mounts (`./server-files`, `./server-data`). If Docker creates those directories itself they end up owned by root and SteamCMD can't write to them. The script creates them owned by the container's `steam` user (uid 1000). Only needs to run once per clone.
+> **Why `setup-mounts.sh`?** The container uses bind mounts (`./server-files`, `./game-data`). If Docker creates those directories itself they end up owned by root and SteamCMD can't write to them. The script creates them owned by the container's `steam` user (uid 1000). Only needs to run once per clone.
 
 ### Stopping / restarting
 
 ```bash
 docker compose stop      # saves the world, then stops (graceful)
 docker compose start     # starts it again
-docker compose down      # stops and removes the container (world data is kept in ./server-data)
+docker compose down      # stops and removes the container (world data is kept in ./game-data)
 ```
 
 `docker compose stop` sends the server a **save** command and waits for it to shut down cleanly, so you never lose progress on a world. The container also restarts automatically on crash / host reboot (`restart: unless-stopped`).
@@ -58,10 +58,10 @@ docker compose down      # stops and removes the container (world data is kept i
 
 ### Server settings (sandbox, admin password, players, etc.)
 
-Game settings are stored in `./server-data/Zomboid/Server/<server_name>.ini`. Edit that file, then restart the container:
+Game settings are stored in `./game-data/Zomboid/Server/<server_name>.ini`. Edit that file, then restart the container:
 
 ```bash
-nano server-data/Zomboid/Server/servertest.ini   # change whatever you like
+nano game-data/Zomboid/Server/servertest.ini   # change whatever you like
 docker compose restart
 ```
 
@@ -84,15 +84,15 @@ Bring an existing world (co-op host or another server) into this container — w
    - the server config: `Server/<worldname>.ini` and `<worldname>_SandboxVars.lua` if they exist — this ini already contains your mod list, sandbox settings and server options
    - manual mods: `mods/`
    - workshop mod files: the item folders (named by numeric workshop ID). On a Steam install they live in `Steam/steamapps/workshop/content/108600/`; if already server-side they're under `Zomboid/Workshop/Content/`
-2. Zip everything keeping that structure, copy to the server, and extract into `server-data/Zomboid/` while the container is **stopped** — you want e.g. `server-data/Zomboid/Saves/Multiplayer/<worldname>/`.
-3. **Set `server_name=<worldname>` in docker-compose.yaml — it must EXACTLY match the save folder name** (the server loads only that folder; no renaming tricks). `server-data/Zomboid` maps to the game's user folder, so everything lands where the server looks.
-4. **Mods** — after the first boot, check `server-data/Zomboid/Server/<worldname>.ini` has the same two lines as the old ini:
+2. Zip everything keeping that structure, copy to the server, and extract into `game-data/Zomboid/` while the container is **stopped** — you want e.g. `game-data/Zomboid/Saves/Multiplayer/<worldname>/`.
+3. **Set `server_name=<worldname>` in docker-compose.yaml — it must EXACTLY match the save folder name** (the server loads only that folder; no renaming tricks). `game-data/Zomboid` maps to the game's user folder, so everything lands where the server looks.
+4. **Mods** — after the first boot, check `game-data/Zomboid/Server/<worldname>.ini` has the same two lines as the old ini:
    - `WorkshopItems=` = semicolon-separated Steam Workshop IDs (the download list)
    - `Mods=` = semicolon-separated internal mod IDs (the load order)
    Easiest and safest: copy those two lines **verbatim** from the old ini into the new one — don't reformat, the game writes them in its own style per version. When writing them by hand on Build 42, prefix each internal ID with `\` (e.g. `Mods=\CommonSense;...`); internal IDs come from each mod's `mod.info` `id=` field, workshop IDs are the numbers in the workshop URL. If a mod is missing, the server refuses to start the world and logs the exact required list — add them and restart.
 5. `docker compose up -d` — everyone joins with their existing account (see below) and characters resume where they left off.
 
-**Workshop downloads caveat:** the container logs into SteamCMD anonymously, so it canNOT download workshop items by itself — the mod FILES must travel with the save (step 1). Copy the workshop folders so you end up with `server-data/Zomboid/Workshop/Content/<workshop-id>/...`.
+**Workshop downloads caveat:** the container logs into SteamCMD anonymously, so it canNOT download workshop items by itself — the mod FILES must travel with the save (step 1). Copy the workshop folders so you end up with `game-data/Zomboid/Workshop/Content/<workshop-id>/...`.
 
 ## Accounts & access (Build 42)
 
@@ -108,7 +108,7 @@ Since Build 42, dedicated-server players use **in-server accounts (username + pa
 
 ## Troubleshooting
 
-- **Server exits at startup with a role-related null pointer** (e.g. `Roles.getDefaultForAdmin()` is null) after a previous crashed first boot: the account database is corrupt. Stop the container and delete it — it's recreated fresh on next boot: `rm -rf server-data/Zomboid/db` (accounts only; world data untouched).
+- **Server exits at startup with a role-related null pointer** (e.g. `Roles.getDefaultForAdmin()` is null) after a previous crashed first boot: the account database is corrupt. Stop the container and delete it — it's recreated fresh on next boot: `rm -rf game-data/Zomboid/db` (accounts only; world data untouched).
 
 ## Updating the game
 
@@ -125,7 +125,7 @@ Players must be on the same game version to join — keeping the server on `late
 - Image uses SteamCMD's Debian Bookworm as its base image (`cm2network/steamcmd:steam-bookworm`).
 - Two bind mounts:
   - `./server-files` — the Project Zomboid installation folder (managed by SteamCMD)
-  - `./server-data` — persistent game data: configs, saves, mods, logs
+  - `./game-data` — persistent game data: configs, saves, mods, logs
 - Server files download on first run, not at image build time, so a game update never requires rebuilding the image.
 
 ## Server Details

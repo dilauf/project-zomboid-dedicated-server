@@ -7,7 +7,7 @@
 set -e
 cd "$(dirname "$0")"
 
-for dir in server-data server-files; do
+for dir in game-data server-files; do
   if [[ ! -d "$dir" ]]; then
     mkdir "$dir"
     echo ">>> Created ./$dir"

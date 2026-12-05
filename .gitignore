@@ -1,4 +1,5 @@
 server-data/
+game-data/
 server-files/
 .env
 .env.*

@@ -12,7 +12,7 @@ services:
       - VALIDATE_FILES=true
     volumes:
       - ./server-files:/home/steam/server-files
-      - ./server-data:/home/steam/Zomboid
+      - ./game-data:/home/steam/Zomboid
     # ports:
     #   - 16261:16261/udp
     #   - 16262:16262/udp
