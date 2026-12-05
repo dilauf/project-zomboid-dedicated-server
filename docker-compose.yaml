@@ -13,10 +13,6 @@ services:
     volumes:
       - ./server-files:/home/steam/server-files
       - ./server-data:/home/steam/Zomboid
-    # Port publishing is DISABLED by default: this is a public repo and the
-    # intended deployment tunnels through Playit (set up UDP tunnels for the
-    # container name on ports 16261 + 16262). Uncomment these only when you
-    # need direct LAN access or your own port forwarding:
     # ports:
     #   - 16261:16261/udp
     #   - 16262:16262/udp
