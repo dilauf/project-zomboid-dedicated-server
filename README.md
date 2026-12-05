@@ -106,6 +106,10 @@ Since Build 42, dedicated-server players use **in-server accounts (username + pa
   - `kickuser "name"`, `banuser "name" -r "reason"`, `unbanuser "name"`, `banid <SteamID>`, `unbanid <SteamID>`
 - **Characters in a migrated world are tied to the server account, not the Steam account**: the same username that played before resumes the same character (skills, base, everything) — from any machine. That's how your old bodies survive the move. (Build 41-era saves keyed characters to Steam IDs; for those, join with the same Steam account instead.)
 
+## Troubleshooting
+
+- **Server exits at startup with a role-related null pointer** (e.g. `Roles.getDefaultForAdmin()` is null) after a previous crashed first boot: the account database is corrupt. Stop the container and delete it — it's recreated fresh on next boot: `rm -rf server-data/Zomboid/db` (accounts only; world data untouched).
+
 ## Updating the game
 
 With `update_server_files=true` (default), every container start automatically checks Steam for the latest stable build and updates if needed:
