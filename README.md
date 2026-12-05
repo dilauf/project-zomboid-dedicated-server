@@ -86,13 +86,10 @@ Bring an existing world (co-op host or another server) into this container — w
    - workshop mod files: the item folders (named by numeric workshop ID). On a Steam install they live in `Steam/steamapps/workshop/content/108600/`; if already server-side they're under `Zomboid/Workshop/Content/`
 2. Zip everything keeping that structure, copy to the server, and extract into `server-data/Zomboid/` while the container is **stopped** — you want e.g. `server-data/Zomboid/Saves/Multiplayer/<worldname>/`.
 3. **Set `server_name=<worldname>` in docker-compose.yaml — it must EXACTLY match the save folder name** (the server loads only that folder; no renaming tricks). `server-data/Zomboid` maps to the game's user folder, so everything lands where the server looks.
-4. **Mods** — after the first boot, check `server-data/Zomboid/Server/<worldname>.ini` has the same two lines as the old ini:
-   - `WorkshopItems=` = semicolon-separated Steam Workshop IDs (the download list)
-   - `Mods=` = semicolon-separated internal mod IDs (the load order)
-   Easiest and safest: copy those two lines **verbatim** from the old ini into the new one — don't reformat, the game writes them in its own style per version. When writing them by hand on Build 42, prefix each internal ID with `\` (e.g. `Mods=\CommonSense;...`); internal IDs come from each mod's `mod.info` `id=` field, workshop IDs are the numbers in the workshop URL. If a mod is missing, the server refuses to start the world and logs the exact required list — add them and restart.
+4. **Mods — the shortcut:** the old host's `Server/<worldname>.ini` already contains your ENTIRE mod setup. Copy the `WorkshopItems=` and `Mods=` lines **verbatim** into the new ini at `server-data/Zomboid/Server/<worldname>.ini` — that's it, the whole mod configuration, zero typing. (Only hand-write if you have no old ini: `WorkshopItems=` takes semicolon-separated Steam Workshop IDs; `Mods=` takes semicolon-separated internal mod IDs, each prefixed with `\` on Build 42 — e.g. `Mods=\CommonSense;...` — taken from each mod's `mod.info` `id=` field, or the workshop URL's number for the workshop ID. Missing entries = the server refuses to start the world and logs the exact required list — add them and restart.)
 5. `docker compose up -d` — everyone joins with their existing account (see below) and characters resume where they left off.
 
-**Workshop downloads caveat:** the container logs into SteamCMD anonymously, so it canNOT download workshop items by itself — the mod FILES must travel with the save (step 1). Copy the workshop folders so you end up with `server-data/Zomboid/Workshop/Content/<workshop-id>/...`.
+**⚠️ Workshop downloads caveat:** the container's SteamCMD logs in anonymously — it CANNOT download workshop items by itself. The mod FILES must travel with the save (step 1): copy the workshop item folders so the server ends up with `server-data/Zomboid/Workshop/Content/<workshop-id>/...`.
 
 ## Accounts & access (Build 42)
 
