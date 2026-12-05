@@ -6,10 +6,21 @@ CONSOLE_FIFO="/tmp/pz-console"
 
 export PATH=$PATH:/usr/games
 
-# (Re)generate the SteamCMD script at runtime so the game branch is
+# (Re)generate the SteamCMD script at runtime so branch + validation are
 # configurable without rebuilding the image.
 # Default (GAME_BRANCH empty) = official latest stable build.
-cat > /home/steam/update_zomboid.txt <<'EOL'
+# VALIDATE_FILES=false skips the slow full-file verification pass.
+APP_UPDATE="app_update 380870"
+if [[ -n "${GAME_BRANCH}" ]]; then
+  APP_UPDATE="${APP_UPDATE} -beta ${GAME_BRANCH}"
+  echo ">>> Pinned to game branch: ${GAME_BRANCH}"
+fi
+if [[ "${VALIDATE_FILES:-true}" = "true" ]]; then
+  APP_UPDATE="${APP_UPDATE} validate"
+else
+  echo ">>> VALIDATE_FILES=false - skipping the full file verification pass."
+fi
+cat > /home/steam/update_zomboid.txt <<EOL
 // Install or Update Zomboid
 //
 @ShutdownOnFailedCommand 1 //set to 0 if updating multiple servers at once
@@ -17,14 +28,9 @@ cat > /home/steam/update_zomboid.txt <<'EOL'
 //
 force_install_dir /home/steam/server-files
 login anonymous
-app_update 380870 validate
+${APP_UPDATE}
 quit
 EOL
-
-if [[ -n "${GAME_BRANCH}" ]]; then
-  sed -i "s|app_update 380870 validate|app_update 380870 -beta ${GAME_BRANCH} validate|" /home/steam/update_zomboid.txt
-  echo ">>> Pinned to game branch: ${GAME_BRANCH}"
-fi
 
 # Download or update server files if missing or requested.
 if [[ ! -f $SERVER_EXECUTABLE || "$update_server_files" = "true" ]]; then

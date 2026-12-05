@@ -7,6 +7,7 @@ ENV server_name="servertest"
 ENV update_server_files="true"
 ENV GAME_BRANCH=""
 ENV ADMIN_PASSWORD=""
+ENV VALIDATE_FILES="true"
 
 # Document Ports
 

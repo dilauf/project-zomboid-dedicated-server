@@ -53,7 +53,8 @@ docker compose down      # stops and removes the container (world data is kept i
 | `server_name` | `servertest` | Name of the server. Controls the ini file name (e.g. `servertest.ini`) and the name players see in the server list. |
 | `update_server_files` | `true` | Check for + install game updates via SteamCMD every time the container starts. Set to `false` to skip the check for faster restarts. |
 | `GAME_BRANCH` | *(empty)* | Empty = official latest **stable** build. Set a Steam beta branch name here (e.g. `prerelease`) only if you deliberately want a test build. |
-| `ADMIN_PASSWORD` | *(empty)* | Sets the first-boot **admin** account password automatically (skips the interactive console prompt). Only applies on the very first boot when the admin user doesn't exist yet; once created it's ignored. Leave empty to be prompted on the console instead. |
+| `ADMIN_PASSWORD` | *(empty)* | Sets the first-boot **admin** account password automatically (skips the interactive console prompt). Only applies on the very first boot when the admin user doesn't exist yet; once created it's ignored. **Required for detached boots**: without it, the first-boot prompt reads an empty stdin and the server exits — if you leave it empty, attach to the console and answer the prompt. |
+| `VALIDATE_FILES` | `true` | SteamCMD's slow full-file verification pass on update. Set `false` to skip the ~7 GB file check while still checking for updates — much faster boots when testing. |
 
 ### Server settings (sandbox, admin password, players, etc.)
 

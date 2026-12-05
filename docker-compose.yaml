@@ -8,7 +8,8 @@ services:
       - server_name=servertest
       - update_server_files=true
       - GAME_BRANCH=
-      - ADMIN_PASSWORD=
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+      - VALIDATE_FILES=${VALIDATE_FILES:-true}
     volumes:
       - ./server-files:/home/steam/server-files
       - ./server-data:/home/steam/Zomboid
