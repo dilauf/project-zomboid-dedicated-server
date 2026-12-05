@@ -1,2 +1,4 @@
 server-data/
 server-files/
+.env
+.env.*
