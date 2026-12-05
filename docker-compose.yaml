@@ -1,6 +1,6 @@
 services:
   project-zomboid-dedicated-server:
-    container_name: project-zomboid-dedicated-server
+    container_name: project-zomboid
     image: project-zomboid-dedicated-server:latest
     build:
       context: build

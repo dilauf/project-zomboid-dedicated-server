@@ -68,7 +68,7 @@ Important keys inside it: `Password` (join password for players), `AdminPassword
 ### Server console
 
 ```bash
-docker attach project-zomboid-dedicated-server
+docker attach project-zomboid
 ```
 
 Type commands like `save`, `players`, `teleport <to> <who>` etc. Detach with `Ctrl+P Ctrl+Q` (do **not** use `Ctrl+C` — that kills the server without saving; use `docker compose stop` instead).
