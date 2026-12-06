@@ -92,7 +92,7 @@ Bring an existing world (co-op host or another server) into this container — w
    Easiest and safest: copy those two lines **verbatim** from the old ini into the new one — don't reformat, the game writes them in its own style per version. When writing them by hand on Build 42, prefix each internal ID with `\` (e.g. `Mods=\CommonSense;...`); internal IDs come from each mod's `mod.info` `id=` field, workshop IDs are the numbers in the workshop URL. If a mod is missing, the server refuses to start the world and logs the exact required list — add them and restart.
 5. `docker compose up -d` — everyone joins with their existing account (see below) and characters resume where they left off.
 
-**Workshop downloads caveat:** the container logs into SteamCMD anonymously, so it canNOT download workshop items by itself — the mod FILES must travel with the save (step 1). Copy the workshop folders so you end up with `game-data/Zomboid/Workshop/Content/<workshop-id>/...`.
+**Workshop downloads note:** the PZ server downloads missing workshop items itself at boot (its own downloader works with the anonymous login — only SteamCMD can't). The mod FILES in the pack are a speed-up, not a requirement: the server self-heals incomplete folders on the next boot. If a boot hangs on a tile/property error (e.g. `Property Name not found`), a restart after the download completes usually clears it.
 
 ## Accounts & access (Build 42)
 
